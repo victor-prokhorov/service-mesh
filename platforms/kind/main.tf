@@ -94,6 +94,28 @@ resource "kind_cluster" "this" {
   depends_on = [terraform_data.ram_disk]
 }
 
+# Build the Axum "flaky" demo service and load it into every kind node (no registry).
+# The tag is a hash of the source, so changing the code rolls out a new image.
+locals {
+  flaky_src   = "${path.root}/../../apps/flaky"
+  flaky_hash  = sha1(join("", [for f in sort(setunion(fileset(local.flaky_src, "{Cargo.toml,Cargo.lock,Dockerfile}"), fileset(local.flaky_src, "src/**"))) : filesha1("${local.flaky_src}/${f}")]))
+  flaky_image = "flaky:${substr(local.flaky_hash, 0, 12)}"
+}
+
+resource "terraform_data" "flaky_image" {
+  triggers_replace = [local.flaky_image, kind_cluster.this.id]
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -e
+      docker build -q -t ${local.flaky_image} ${local.flaky_src}
+      for node in $(docker ps --filter label=io.x-k8s.kind.cluster=${var.cluster_name} --format '{{.Names}}'); do
+        docker save ${local.flaky_image} | docker exec -i "$node" ctr -n k8s.io images import -
+      done
+    EOT
+  }
+}
+
 provider "helm" {
   kubernetes = {
     host                   = kind_cluster.this.endpoint
@@ -104,8 +126,9 @@ provider "helm" {
 }
 
 module "mesh" {
-  source     = "../../modules/mesh"
-  depends_on = [kind_cluster.this]
+  source      = "../../modules/mesh"
+  flaky_image = local.flaky_image
+  depends_on  = [kind_cluster.this, terraform_data.flaky_image]
 }
 
 output "kubeconfig" {

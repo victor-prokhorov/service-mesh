@@ -1,0 +1,88 @@
+{{- if .Values.flakyImage }}
+# L7 demo: apps/flaky fails attempts 1 and 2 with HTTP 500 and succeeds on attempt 3.
+#
+#   flaky-raw  -> no waypoint: L4 only (mTLS + identity), failures reach the caller
+#   flaky      -> through the waypoint: Envoy retries 5xx with jittered exponential backoff
+#
+# Both Services select the same pods, so the only difference is the mesh config.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flaky
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: flaky }
+  template:
+    metadata:
+      labels: { app: flaky }
+    spec:
+      containers:
+        - name: flaky
+          image: {{ .Values.flakyImage }}
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080 }]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flaky-raw
+  namespace: shop
+spec:
+  selector: { app: flaky }
+  ports:
+    - { name: http, port: 80, targetPort: 8080 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flaky
+  namespace: shop
+  labels:
+    # Send traffic for this Service through the waypoint proxy below.
+    istio.io/use-waypoint: waypoint
+spec:
+  selector: { app: flaky }
+  ports:
+    - { name: http, port: 80, targetPort: 8080 }
+---
+# Waypoint: an Envoy proxy that Istio deploys for the namespace. It handles L7
+# features (retries, routing, HTTP-level authz) for Services that opt in.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: waypoint
+  namespace: shop
+  labels:
+    istio.io/waypoint-for: service
+spec:
+  gatewayClassName: istio-waypoint
+  listeners:
+    - name: mesh
+      port: 15008
+      protocol: HBONE
+---
+# Standard Gateway API retry policy, attached to the Service ("GAMMA" mesh routing).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: flaky-retries
+  namespace: shop
+spec:
+  parentRefs:
+    - group: ""
+      kind: Service
+      name: flaky
+      port: 80
+  rules:
+    - backendRefs:
+        - name: flaky
+          port: 80
+      retry:
+        attempts: {{ .Values.retry.attempts }}
+        backoff: {{ .Values.retry.backoff }}
+        codes: {{ toJson .Values.retry.codes }}
+{{- end }}

@@ -16,6 +16,15 @@ resource "helm_release" "base" {
   create_namespace = true
 }
 
+# Gateway API CRDs: required for waypoint proxies (L7 features like retries).
+# Note: Helm installs files in crds/ once and never upgrades them.
+resource "helm_release" "gateway_api_crds" {
+  name       = "gateway-api-crds"
+  chart      = "${path.module}/gateway-api-crds"
+  namespace  = local.ns
+  depends_on = [helm_release.base]
+}
+
 resource "helm_release" "istiod" {
   name       = "istiod"
   repository = local.repo
@@ -24,7 +33,7 @@ resource "helm_release" "istiod" {
   namespace  = local.ns
   wait       = true
   values     = [yamlencode({ profile = "ambient" })]
-  depends_on = [helm_release.base]
+  depends_on = [helm_release.base, helm_release.gateway_api_crds]
 }
 
 resource "helm_release" "cni" {
@@ -54,6 +63,7 @@ resource "helm_release" "demo" {
   chart     = "${path.module}/demo-chart"
   namespace = "default"
   wait      = true
+  values    = [yamlencode({ flakyImage = coalesce(var.flaky_image, "") })]
   # The chart contains Istio CRs, so the mesh must be fully up first.
   depends_on = [helm_release.ztunnel]
 }

@@ -1,2 +1,11 @@
 backendImage: traefik/whoami:v1.11.0   # multi-arch (amd64 + arm64)
 clientImage: curlimages/curl:8.11.1    # multi-arch (amd64 + arm64)
+flakyImage: ""   # apps/flaky (Axum); set by Terraform. Empty = skip the retry demo
+
+# Retry policy enforced by the mesh (waypoint = Envoy), not by the app.
+# Envoy waits a random time in [0, (2^N - 1) * backoff) before retry N:
+# exponential backoff with full jitter.
+retry:
+  attempts: 2     # retries after the first try: 3 tries in total, the minimum apps/flaky needs
+  backoff: 100ms
+  codes: [500, 502, 503, 504]
