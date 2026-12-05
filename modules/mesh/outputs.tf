@@ -1,23 +1,16 @@
 output "try_it" {
-  description = "Commands to see the mesh in action."
+  description = "Commands to see the mesh in action. Full walkthrough: README.md."
   value       = <<-EOT
-    # 1. Allowed: frontend (SA shop/frontend) -> backend over mTLS
-    kubectl -n shop exec deploy/frontend -- curl -s --max-time 3 http://backend
+    # 1. Encryption: is the password readable on the network?
+    demo/wire.sh kubectl -n shop exec deploy/frontend -- curl -s -o /dev/null -w '%%{http_code}\n' -H 'X-Password: hunter2' http://backend
 
-    # 2. Denied by AuthorizationPolicy: meshed pod with the wrong identity
-    kubectl -n outsider exec deploy/client -- curl -s --max-time 3 http://backend.shop || echo "DENIED"
+    # 2. Access control: may a pod from another namespace call the backend?
+    kubectl -n outsider exec deploy/client -- curl -sS -o /dev/null -w '%%{http_code}\n' http://backend.shop
 
-    # 3. Denied by STRICT mTLS: pod outside the mesh sends plaintext
-    kubectl -n legacy exec deploy/client -- curl -s --max-time 3 http://backend.shop || echo "DENIED"
-
-    # 4. Retries: flaky fails twice, then succeeds. Raw = you see the 500s;
-    #    via the mesh = one call returns 200 after the waypoint retried twice
-    kubectl -n shop exec deploy/frontend -- curl -s -X POST http://flaky-raw/reset
-    kubectl -n shop exec deploy/frontend -- curl -s -w '[HTTP %%{http_code}]\n' http://flaky-raw
-    kubectl -n shop exec deploy/frontend -- curl -s -X POST http://flaky-raw/reset
+    # 3. Retries: flaky fails twice, then succeeds
+    kubectl -n shop exec deploy/frontend -- curl -s -X POST http://flaky/reset
     kubectl -n shop exec deploy/frontend -- curl -s -w '[HTTP %%{http_code}]\n' http://flaky
 
-    # Watch ztunnel log the mTLS connections (src/dst SPIFFE identities)
-    kubectl -n istio-system logs ds/ztunnel --tail=20
+    # Compare: demo/mesh.sh off, run them again, then demo/mesh.sh on
   EOT
 }

@@ -12,9 +12,3 @@ metadata:
   name: outsider
   labels:
     istio.io/dataplane-mode: ambient
----
-# NOT in the mesh: sends plain-text traffic.
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: legacy

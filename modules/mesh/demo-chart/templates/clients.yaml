@@ -1,5 +1,5 @@
-{{- /* frontend in shop is allowed; the other two clients are denied */ -}}
-{{- range $c := list (dict "ns" "shop" "name" "frontend") (dict "ns" "outsider" "name" "client") (dict "ns" "legacy" "name" "client") }}
+{{- /* frontend is allowed to call backend; outsider's client is not */ -}}
+{{- range $c := list (dict "ns" "shop" "name" "frontend") (dict "ns" "outsider" "name" "client") }}
 ---
 apiVersion: v1
 kind: ServiceAccount

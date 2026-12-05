@@ -1,10 +1,7 @@
 {{- if .Values.flakyImage }}
 # L7 demo: apps/flaky fails attempts 1 and 2 with HTTP 500 and succeeds on attempt 3.
-#
-#   flaky-raw  -> no waypoint: L4 only (mTLS + identity), failures reach the caller
-#   flaky      -> through the waypoint: Envoy retries 5xx with jittered exponential backoff
-#
-# Both Services select the same pods, so the only difference is the mesh config.
+# The `flaky` Service goes through the waypoint, where Envoy retries 5xx with
+# jittered exponential backoff. With the mesh off, callers see the 500s.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,16 +22,6 @@ spec:
           ports: [{ containerPort: 8080 }]
           resources:
             requests: { cpu: 10m, memory: 16Mi }
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: flaky-raw
-  namespace: shop
-spec:
-  selector: { app: flaky }
-  ports:
-    - { name: http, port: 80, targetPort: 8080 }
 ---
 apiVersion: v1
 kind: Service
