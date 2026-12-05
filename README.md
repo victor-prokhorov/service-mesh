@@ -19,8 +19,6 @@ cd platforms/kind && terraform init && terraform apply && cd ../..
 export KUBECONFIG=$PWD/platforms/kind/kubeconfig
 ```
 
-(Requirements and the Oracle Cloud option: [docs/setup.md](docs/setup.md).)
-
 ## The commands
 
 | # | Command | Question it answers |
@@ -105,6 +103,28 @@ The cost: more infrastructure to run, upgrade and debug (Istio, ztunnel,
 waypoints). It's usually worth it once you have many services or teams, or an
 audit that requires encrypted internal traffic. For a handful of services it's
 often overkill.
+
+## Why some features work at L4 and others at L7
+
+Ambient mode splits the mesh into two layers, and each feature lives at the
+lowest layer that has the information it needs.
+
+- **L4, ztunnel (one per node, always on).** It sees TCP connections and the
+  identity of each end, taken from the mTLS certificate. It doesn't parse HTTP.
+  That's enough for **encryption** and **who may call whom**, since both are
+  decided once per connection. This is why `outsider` gets a connection reset
+  (`000`) and not an HTTP `403`: the connection is refused before any HTTP is
+  exchanged. Load balancing here is **per connection**. A keep-alive or HTTP/2
+  connection stays on the backend pod it was first sent to.
+- **L7, waypoint (an Envoy proxy, opt in per Service).** It terminates HTTP, so
+  it sees each request and response: method, path, headers, status code.
+  **Retries** need that. The proxy has to see the `500` and replay the request,
+  and ztunnel only sees bytes, so it can't. Load balancing here is
+  **per request**, so a retry can go to a different pod.
+
+Keeping L7 opt-in means you pay for an extra proxy hop and HTTP parsing only on
+the Services that need it. Everything else gets mTLS and identity policy from
+ztunnel at low cost.
 
 ## Where things are
 
