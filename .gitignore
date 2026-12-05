@@ -2,7 +2,6 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
-!*.tfvars.example
 !platforms/kind/terraform.tfvars
 kubeconfig
 crash.log

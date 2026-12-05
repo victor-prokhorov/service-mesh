@@ -129,7 +129,7 @@ ztunnel at low cost.
 ## Where things are
 
 ```
-platforms/kind/      local cluster (Terraform)           platforms/oke/  Oracle Cloud cluster
+platforms/kind/      local cluster (Terraform)
 modules/mesh/        Istio install (main.tf) + demo chart (demo-chart/)
 apps/flaky/          Axum service that fails twice, then succeeds
 demo/                mesh.sh (on/off), wire.sh (network sniffer)

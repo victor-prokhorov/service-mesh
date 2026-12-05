@@ -1,6 +1,5 @@
 # Istio in *ambient* mode: no sidecars. A per-node ztunnel gives every pod in a
-# labelled namespace mTLS + L4 authorization. Cheapest mesh in CPU/RAM terms,
-# which matters on small free-tier nodes.
+# labelled namespace mTLS + L4 authorization. Cheapest mesh in CPU/RAM terms.
 
 locals {
   repo = "https://istio-release.storage.googleapis.com/charts"
