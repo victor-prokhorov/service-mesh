@@ -47,6 +47,58 @@ Then:
    between attempts (`[26, 179]` ms) are random and grow with each retry:
    exponential backoff with jitter.
 
+The configuration behind this, shortened (full files linked above):
+
+```yaml
+# ON SWITCH: this label puts every pod in the namespace into the mesh.
+# ztunnel on each node then intercepts their traffic. Nothing else is needed for mTLS.
+kind: Namespace
+metadata:
+  name: shop
+  labels:
+    istio.io/dataplane-mode: ambient
+---
+# 1. Encryption: refuse any plain-text connection into `shop`; only mTLS is accepted.
+kind: PeerAuthentication
+metadata: { namespace: shop }
+spec:
+  mtls: { mode: STRICT }
+---
+# 2. Access: only the frontend's identity (its ServiceAccount, carried in its
+#    mTLS certificate) may call the backend on port 80. Everyone else is refused.
+kind: AuthorizationPolicy
+metadata: { namespace: shop }
+spec:
+  selector: { matchLabels: { app: backend } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/shop/sa/frontend"] } }]
+      to:   [{ operation: { ports: ["80"] } }]
+---
+# 3a. Retries need HTTP (L7), so deploy a waypoint: an Envoy proxy for the namespace...
+kind: Gateway
+metadata: { name: waypoint, namespace: shop }
+spec:
+  gatewayClassName: istio-waypoint
+---
+# 3b. ...and send traffic for the `flaky` Service through it.
+kind: Service
+metadata:
+  name: flaky
+  labels:
+    istio.io/use-waypoint: waypoint
+---
+# 3c. The retry policy the waypoint applies: up to 2 retries on 5xx, 100ms base backoff with jitter.
+kind: HTTPRoute
+spec:
+  parentRefs: [{ kind: Service, name: flaky }]
+  rules:
+    - retry:
+        attempts: 2
+        backoff: 100ms
+        codes: [500, 502, 503, 504]
+```
+
 ```bash
 $ demo/mesh.sh on
 mesh: on
@@ -74,6 +126,25 @@ $
 2. `outsider` **gets in**: `200`.
 3. The caller **gets the failure**: `HTTP 500`, `from 10.244.1.8` (the frontend
    itself; nobody retries for it).
+
+The only change is the label ([`demo/mesh.sh`](demo/mesh.sh)):
+
+```bash
+kubectl label ns shop outsider istio.io/dataplane-mode-   # trailing "-" removes the label
+```
+
+```yaml
+kind: Namespace
+metadata:
+  name: shop
+  labels: {}            # no istio.io/dataplane-mode: ztunnel stops intercepting these pods
+```
+
+The `PeerAuthentication`, `AuthorizationPolicy`, waypoint and `HTTPRoute` above
+are all still in the cluster. With the pods out of the mesh, their traffic
+never reaches ztunnel or the waypoint, so none of these rules is applied. Pods
+talk to each other directly over plain TCP, through regular Kubernetes Service
+routing.
 
 ```bash
 $ demo/mesh.sh off
