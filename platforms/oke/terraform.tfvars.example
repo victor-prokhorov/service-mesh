@@ -1,0 +1,4 @@
+tenancy_ocid     = "ocid1.tenancy.oc1..xxxx"
+compartment_ocid = "ocid1.tenancy.oc1..xxxx" # tenancy root is fine for a sandbox
+region           = "eu-frankfurt-1"          # your HOME region
+api_allowed_cidr = "203.0.113.7/32"          # curl -s ifconfig.me

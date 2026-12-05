@@ -1,0 +1,20 @@
+# In the mesh: ztunnel captures traffic for pods in these namespaces.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+  labels:
+    istio.io/dataplane-mode: ambient
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: outsider
+  labels:
+    istio.io/dataplane-mode: ambient
+---
+# NOT in the mesh: sends plain-text traffic.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: legacy

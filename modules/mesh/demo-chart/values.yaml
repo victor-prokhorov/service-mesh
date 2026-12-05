@@ -1,0 +1,2 @@
+backendImage: traefik/whoami:v1.11.0   # multi-arch (amd64 + arm64)
+clientImage: curlimages/curl:8.11.1    # multi-arch (amd64 + arm64)

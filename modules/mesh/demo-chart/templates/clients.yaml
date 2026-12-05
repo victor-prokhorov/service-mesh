@@ -1,0 +1,30 @@
+{{- /* frontend in shop is allowed; the other two clients are denied */ -}}
+{{- range $c := list (dict "ns" "shop" "name" "frontend") (dict "ns" "outsider" "name" "client") (dict "ns" "legacy" "name" "client") }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $c.name }}
+  namespace: {{ $c.ns }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $c.name }}
+  namespace: {{ $c.ns }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: {{ $c.name }} }
+  template:
+    metadata:
+      labels: { app: {{ $c.name }} }
+    spec:
+      serviceAccountName: {{ $c.name }}
+      containers:
+        - name: curl
+          image: {{ $.Values.clientImage }}
+          command: ["sleep", "infinity"]
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+{{- end }}
