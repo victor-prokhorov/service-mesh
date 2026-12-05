@@ -1,7 +1,7 @@
-# Oracle Kubernetes Engine on the Always Free tier:
-#  - BASIC_CLUSTER control plane: free
-#  - VM.Standard.A1.Flex (Arm) workers within 4 OCPU / 24 GB: free
-#  - No LoadBalancer Service is created, so no LB charges either.
+# Oracle Kubernetes Engine:
+#  - BASIC_CLUSTER control plane
+#  - VM.Standard.A1.Flex (Arm) workers, 4 OCPU / 24 GB in total
+#  - No LoadBalancer Service is created.
 
 provider "oci" {
   region              = var.region

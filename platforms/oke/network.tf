@@ -1,6 +1,5 @@
 # Minimal public VCN: one subnet for the API endpoint + load balancers, one for
-# workers. Everything uses the internet gateway, so no (paid-elsewhere) NAT.
-# All VCN gateways and security lists are free on OCI.
+# workers. Everything uses the internet gateway, so no NAT gateway is needed.
 
 locals {
   vcn_cidr    = "10.0.0.0/16"

@@ -19,7 +19,7 @@ cd platforms/kind && terraform init && terraform apply && cd ../..
 export KUBECONFIG=$PWD/platforms/kind/kubeconfig
 ```
 
-(Requirements, the free Oracle Cloud option and costs: [docs/setup.md](docs/setup.md).)
+(Requirements and the Oracle Cloud option: [docs/setup.md](docs/setup.md).)
 
 ## The commands
 
@@ -109,7 +109,7 @@ often overkill.
 ## Where things are
 
 ```
-platforms/kind/      local cluster (Terraform)           platforms/oke/  free Oracle Cloud cluster
+platforms/kind/      local cluster (Terraform)           platforms/oke/  Oracle Cloud cluster
 modules/mesh/        Istio install (main.tf) + demo chart (demo-chart/)
 apps/flaky/          Axum service that fails twice, then succeeds
 demo/                mesh.sh (on/off), wire.sh (network sniffer)
