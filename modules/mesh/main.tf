@@ -1,5 +1,7 @@
 # Istio in *ambient* mode: no sidecars. A per-node ztunnel gives every pod in a
 # labelled namespace mTLS + L4 authorization. Cheapest mesh in CPU/RAM terms.
+# istiod still runs the sidecar injector, so a namespace labelled
+# istio-injection=enabled gets classic sidecars instead (demo/mesh.sh sidecar).
 
 locals {
   repo = "https://istio-release.storage.googleapis.com/charts"
